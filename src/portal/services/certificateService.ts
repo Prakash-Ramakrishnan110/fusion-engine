@@ -16,7 +16,7 @@ const STORAGE_KEYS = {
 // Initial draft student seed records (stored as Drafts until admin approves)
 export const INITIAL_DRAFT_CERTIFICATES: Certificate[] = [
   {
-    id: 'cert_draft_001',
+    id: '00000000-0000-4000-8000-000000000001',
     certificateNumber: 'FET/INT/AI-ML/2026/001',
     verificationToken: 'fet-vtok-aiml-2026-meikumar-001',
     studentName: 'Meikumar S',
@@ -38,7 +38,7 @@ export const INITIAL_DRAFT_CERTIFICATES: Certificate[] = [
     updatedAt: '2026-09-01T10:00:00.000Z',
   },
   {
-    id: 'cert_draft_002',
+    id: '00000000-0000-4000-8000-000000000002',
     certificateNumber: 'FET/INT/AI-ML/2026/002',
     verificationToken: 'fet-vtok-aiml-2026-abinash-002',
     studentName: 'Abinash DP',
@@ -60,7 +60,7 @@ export const INITIAL_DRAFT_CERTIFICATES: Certificate[] = [
     updatedAt: '2026-09-01T10:00:00.000Z',
   },
   {
-    id: 'cert_draft_003',
+    id: '00000000-0000-4000-8000-000000000003',
     certificateNumber: 'FET/INT/AI-ML/2026/003',
     verificationToken: 'fet-vtok-aiml-2026-kowshik-003',
     studentName: 'Kowshik P',
@@ -82,7 +82,7 @@ export const INITIAL_DRAFT_CERTIFICATES: Certificate[] = [
     updatedAt: '2026-09-01T10:00:00.000Z',
   },
   {
-    id: 'cert_draft_004',
+    id: '00000000-0000-4000-8000-000000000004',
     certificateNumber: 'FET/INT/FSD/2026/004',
     verificationToken: 'fet-vtok-fsd-2026-sriram-004',
     studentName: 'Sriram S',
@@ -236,12 +236,14 @@ export function mapRowToCertificate(row: any): Certificate {
   };
 }
 
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 /**
  * Map Certificate TypeScript model to database row
+ * Matches exact public.certificates columns (no remarks column; omits non-UUID id so Postgres generates UUID)
  */
 export function mapCertificateToRow(cert: Certificate): any {
-  return {
-    id: cert.id,
+  const row: any = {
     certificate_number: cert.certificateNumber,
     verification_token: cert.verificationToken,
     student_name: cert.studentName,
@@ -249,25 +251,30 @@ export function mapCertificateToRow(cert: Certificate): any {
     student_email: cert.studentEmail || null,
     student_phone: cert.studentPhone || null,
     institution: cert.institution,
-    public_consent: cert.publicConsent,
-    certificate_type: cert.certificateType,
+    public_consent: cert.publicConsent !== false,
+    certificate_type: cert.certificateType || 'Internship Completion',
     domain: cert.domain,
     designation: cert.designation,
     description: cert.description || null,
     start_date: cert.startDate,
     end_date: cert.endDate,
     duration: cert.duration,
-    issue_date: cert.issueDate,
-    status: cert.status,
-    issuer_name: cert.issuerName,
-    issuer_designation: cert.issuerDesignation,
+    issue_date: cert.issueDate || new Date().toISOString().split('T')[0],
+    status: cert.status || 'Draft',
+    issuer_name: cert.issuerName || 'Prakash Ramakrishnan',
+    issuer_designation: cert.issuerDesignation || 'Proprietor',
     issuer_signature_url: cert.issuerSignatureUrl || null,
     pdf_url: cert.pdfUrl || null,
     revocation_reason: cert.revocationReason || null,
     revoked_at: cert.revokedAt || null,
-    remarks: cert.remarks || null,
     updated_at: new Date().toISOString(),
   };
+
+  if (cert.id && UUID_REGEX.test(cert.id)) {
+    row.id = cert.id;
+  }
+
+  return row;
 }
 
 /**
@@ -318,7 +325,12 @@ export async function getCertificates(): Promise<Certificate[]> {
 
     // If Supabase is empty, push initial drafts up
     for (const draft of localCerts) {
-      await supabase.from('certificates' as any).upsert(mapCertificateToRow(draft));
+      const { error: upsertErr } = await supabase
+        .from('certificates' as any)
+        .upsert(mapCertificateToRow(draft), { onConflict: 'certificate_number' });
+      if (upsertErr) {
+        console.error('Supabase seed upsert error:', upsertErr.message, upsertErr.details);
+      }
     }
     return localCerts;
   } catch (err) {
@@ -444,7 +456,12 @@ export async function createCertificate(
 
     // Save to Supabase
     if (isSupabaseConfigured()) {
-      await supabase.from('certificates' as any).upsert(mapCertificateToRow(newCert));
+      const { error: upsertErr } = await supabase
+        .from('certificates' as any)
+        .upsert(mapCertificateToRow(newCert), { onConflict: 'certificate_number' });
+      if (upsertErr) {
+        console.error('Supabase createCertificate upsert error:', upsertErr.message, upsertErr.details);
+      }
     }
 
     // Add audit log
@@ -493,14 +510,12 @@ export async function issueCertificate(
     localStorage.setItem(STORAGE_KEYS.CERTIFICATES, JSON.stringify(list));
 
     if (isSupabaseConfigured()) {
-      await supabase
+      const { error: issueErr } = await supabase
         .from('certificates' as any)
-        .update({
-          status: 'Issued',
-          issue_date: updatedCert.issueDate,
-          updated_at: updatedCert.updatedAt,
-        })
-        .eq('id', updatedCert.id);
+        .upsert(mapCertificateToRow(updatedCert), { onConflict: 'certificate_number' });
+      if (issueErr) {
+        console.error('Supabase issueCertificate error:', issueErr.message, issueErr.details);
+      }
     }
 
     await recordCertificateAudit({
@@ -555,15 +570,12 @@ export async function revokeCertificate(
     localStorage.setItem(STORAGE_KEYS.CERTIFICATES, JSON.stringify(list));
 
     if (isSupabaseConfigured()) {
-      await supabase
+      const { error: revokeErr } = await supabase
         .from('certificates' as any)
-        .update({
-          status: 'Revoked',
-          revocation_reason: reason.trim(),
-          revoked_at: revokedAt,
-          updated_at: revokedAt,
-        })
-        .eq('id', updatedCert.id);
+        .upsert(mapCertificateToRow(updatedCert), { onConflict: 'certificate_number' });
+      if (revokeErr) {
+        console.error('Supabase revokeCertificate error:', revokeErr.message, revokeErr.details);
+      }
     }
 
     await recordCertificateAudit({
@@ -605,7 +617,7 @@ export async function recordCertificateAudit(
     try {
       await supabase.from('certificate_audit_logs' as any).insert({
         id: newLog.id,
-        certificate_id: newLog.certificateId,
+        certificate_id: UUID_REGEX.test(newLog.certificateId) ? newLog.certificateId : null,
         certificate_number: newLog.certificateNumber,
         action: newLog.action,
         admin_name: newLog.adminName,
