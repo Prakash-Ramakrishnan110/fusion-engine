@@ -517,42 +517,6 @@ export const CertificateManagementPage: React.FC = () => {
             </Card>
           </div>
 
-          {/* Quick Notice Card */}
-          <Card className="bg-gradient-to-r from-slate-900 to-blue-950 text-white border-0 shadow-md">
-            <CardContent className="p-6">
-              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2">
-                    <ShieldCheck className="w-5 h-5 text-amber-400" />
-                    <h3 className="text-lg font-bold font-serif tracking-wide text-white">
-                      Official Fusion Engine Verification Pipeline Active
-                    </h3>
-                  </div>
-                  <p className="text-xs text-slate-300 max-w-2xl leading-relaxed">
-                    All certificates issued through this portal feature cryptographically generated QR codes linked directly to <code className="text-amber-300 font-mono">www.fusionengine.in/verify</code>. College authorities and employers scanning the certificate receive instant, tamper-proof attestation.
-                  </p>
-                </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  <Button
-                    size="sm"
-                    onClick={() => setActiveTab('create')}
-                    className="bg-amber-500 hover:bg-amber-600 text-slate-900 font-bold text-xs"
-                  >
-                    + Issue Certificate
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => setActiveTab('drafts')}
-                    className="border-white/30 text-white hover:bg-white/10 text-xs"
-                  >
-                    Review Drafts ({stats.drafts})
-                  </Button>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
           {/* Recent Records Grid */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* Recent Issuances */}
