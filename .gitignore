@@ -30,4 +30,3 @@ dist-ssr
 *.sw?
 config.bat
 
-.env

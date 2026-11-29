@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
 import {
@@ -28,6 +28,35 @@ export const CertificatePreviewModal: React.FC<CertificatePreviewModalProps> = (
 }) => {
   const [isExporting, setIsExporting] = useState(false);
   const [copied, setCopied] = useState(false);
+  const previewContainerRef = useRef<HTMLDivElement | null>(null);
+  const [previewScale, setPreviewScale] = useState<number>(() => {
+    if (typeof window === 'undefined') return 0.8;
+    const approxWidth = Math.min(window.innerWidth * 0.92, 1100) - 32;
+    return Math.min(0.82, Math.max(0.24, approxWidth / 1123));
+  });
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const updateScale = () => {
+      const el = previewContainerRef.current;
+      const availableWidth = el ? el.clientWidth - 24 : Math.min(window.innerWidth * 0.92, 1100) - 32;
+      if (availableWidth > 0) {
+        const nextScale = Math.min(0.82, Math.max(0.22, availableWidth / 1123));
+        setPreviewScale(nextScale);
+      }
+    };
+
+    updateScale();
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(updateScale) : null;
+    if (ro && previewContainerRef.current) {
+      ro.observe(previewContainerRef.current);
+    }
+    window.addEventListener('resize', updateScale);
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener('resize', updateScale);
+    };
+  }, [isOpen]);
 
   if (!certificate) return null;
 
@@ -121,8 +150,8 @@ export const CertificatePreviewModal: React.FC<CertificatePreviewModalProps> = (
           position: 'fixed',
           left: '-99999px',
           top: 0,
-          width: '1122px',
-          height: '793px',
+          width: '1123px',
+          height: '794px',
           transform: 'none',
           pointerEvents: 'none',
           zIndex: -999,
@@ -137,11 +166,11 @@ export const CertificatePreviewModal: React.FC<CertificatePreviewModalProps> = (
       </div>
 
       <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-        <DialogContent className="max-w-[95vw] lg:max-w-6xl max-h-[92vh] flex flex-col p-6 overflow-hidden">
-          <DialogHeader className="flex flex-row items-center justify-between pb-3 border-b pr-6">
-            <div>
-              <div className="flex items-center gap-2">
-                <DialogTitle className="text-xl font-bold font-serif">
+        <DialogContent className="w-[95vw] max-w-[95vw] lg:max-w-6xl max-h-[92vh] flex flex-col p-3 sm:p-6 overflow-hidden">
+          <DialogHeader className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 border-b pr-6 text-left">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <DialogTitle className="text-base sm:text-xl font-bold font-serif">
                   Certificate Preview &amp; Attestation
                 </DialogTitle>
                 <Badge
@@ -156,13 +185,13 @@ export const CertificatePreviewModal: React.FC<CertificatePreviewModalProps> = (
                   {certificate.status}
                 </Badge>
               </div>
-              <DialogDescription className="text-xs text-muted-foreground mt-0.5">
+              <DialogDescription className="text-xs text-muted-foreground mt-0.5 break-words">
                 Ref: <span className="font-mono font-bold text-foreground">{certificate.certificateNumber}</span> &bull; Student: {certificate.studentName}
               </DialogDescription>
             </div>
 
             {/* Action Buttons */}
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Button
                 variant="outline"
                 size="sm"
@@ -207,20 +236,23 @@ export const CertificatePreviewModal: React.FC<CertificatePreviewModalProps> = (
             </div>
           </DialogHeader>
 
-          {/* Scaled Preview Box */}
-          <div className="flex-1 overflow-auto p-4 flex items-center justify-center bg-slate-900/10 rounded-lg my-2 min-h-0">
+          {/* Responsive Scaled Preview Box */}
+          <div
+            ref={previewContainerRef}
+            className="flex-1 overflow-auto p-2 sm:p-4 flex items-center justify-center bg-slate-900/10 rounded-lg my-2 min-h-0"
+          >
             <div
               className="shadow-2xl rounded border bg-white overflow-hidden shrink-0"
               style={{
-                width: '898px',
-                height: '634px',
+                width: `${Math.round(1123 * previewScale)}px`,
+                height: `${Math.round(794 * previewScale)}px`,
               }}
             >
               <div
                 style={{
-                  width: '1122px',
-                  height: '793px',
-                  transform: 'scale(0.80)',
+                  width: '1123px',
+                  height: '794px',
+                  transform: `scale(${previewScale})`,
                   transformOrigin: 'top left',
                 }}
               >
@@ -233,11 +265,11 @@ export const CertificatePreviewModal: React.FC<CertificatePreviewModalProps> = (
           </div>
 
           {/* Footer Notes */}
-          <div className="flex items-center justify-between text-[11px] text-muted-foreground pt-2 border-t">
-            <div>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 text-[11px] text-muted-foreground pt-2 border-t">
+            <div className="break-all">
               Verification URL: <code className="font-mono text-primary bg-muted px-1.5 py-0.5 rounded text-[10px]">{verificationUrl}</code>
             </div>
-            <div>
+            <div className="shrink-0">
               A4 Landscape (297 &times; 210 mm) &bull; 300 DPI Certified Vector
             </div>
           </div>
