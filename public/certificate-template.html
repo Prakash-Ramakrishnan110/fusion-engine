@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="color-scheme" content="light only">
+<title>Certificate of Internship Completion</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  /* DOWNLOAD-SAFE: fixed 1123x794px (A4 landscape @96dpi), plain hex colours,
+     no CSS variables, no grid, no gap, no inset, no transforms on the page. */
+  @page { size: 297mm 210mm; margin: 0; }
+  html { color-scheme: light only; }
+  body { margin: 0; padding: 0; background: #E5E7EB; font-family: "Inter", Arial, Helvetica, sans-serif; }
+  * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; forced-color-adjust: none; }
+  .toolbar { text-align: center; padding: 12px; }
+  .toolbar button { margin: 0 4px; background: #0B1F3A; color: #fff; border: 0; padding: 10px 22px; font-size: 14px; border-radius: 6px; cursor: pointer; }
+  #cert { position: relative; width: 1123px; height: 794px; margin: 0 auto; background: #FFFFFF; overflow: hidden; color: #0B1F3A; }
+  #cert div, #cert img, #cert span { position: absolute; }
+  #cert .c { left: 0; width: 1123px; text-align: center; }
+
+  .b-out { left: 26px; top: 26px; width: 1071px; height: 742px; border: 2px solid #0B1F3A; }
+  .b-in  { left: 49px; top: 49px; width: 1025px; height: 696px; border: 1px solid #C9A24D; }
+  .cn { width: 52px; height: 52px; border: 0 solid #C9A24D; }
+  .tl { left: 38px; top: 38px; border-top-width: 3px; border-left-width: 3px; }
+  .tr { left: 1033px; top: 38px; border-top-width: 3px; border-right-width: 3px; }
+  .bl { left: 38px; top: 704px; border-bottom-width: 3px; border-left-width: 3px; }
+  .br { left: 1033px; top: 704px; border-bottom-width: 3px; border-right-width: 3px; }
+  .wm { top: 190px; font-family: Georgia, "Times New Roman", serif; font-weight: 800; font-size: 440px; line-height: 440px; color: #F7F8FA; }
+
+  .logo { left: 361px; top: 58px; height: 62px; width: 401px; object-fit: contain; }
+  .tag { top: 128px; font-size: 11px; font-weight: 600; letter-spacing: 3px; color: #C9A24D; }
+  .top { top: 148px; font-size: 10px; font-weight: 600; letter-spacing: 3px; color: #6B7280; }
+
+  .reg-l { left: 733px; top: 58px; width: 310px; text-align: right; font-size: 9px; font-weight: 700; letter-spacing: 2px; color: #6B7280; }
+  .reg-i { left: 703px; top: 78px; width: 340px; height: 44px; text-align: right; }
+  .reg-i img, .reg-i .ph { position: static !important; display: inline-block; height: 42px; width: auto; max-width: 100px; margin-left: 16px; vertical-align: top; }
+  .reg-i .ph { width: 70px; height: 42px; }
+
+  .title { top: 168px; font-family: "Playfair Display", Georgia, "Times New Roman", serif; font-weight: 700; font-size: 36px; line-height: 46px; color: #0B1F3A; }
+  .div-l { left: 489px; top: 248px; width: 144px; height: 2px; background: #C9A24D; }
+  .div-d { left: 556px; top: 245px; width: 10px; height: 10px; background: #C9A24D; border: 3px solid #FFFFFF; border-radius: 0; }
+
+  .pres { top: 272px; font-size: 12px; font-weight: 600; letter-spacing: 3px; color: #6B7280; }
+  .name { top: 294px; font-family: "Playfair Display", Georgia, "Times New Roman", serif; font-weight: 700; font-size: 52px; line-height: 64px; color: #0B1F3A; }
+  .col  { top: 370px; font-size: 15px; line-height: 22px; color: #0B1F3A; }
+  .desc { left: 160px; top: 404px; width: 803px; text-align: center; font-size: 15px; line-height: 26px; color: #2A3B55; }
+  .skl  { top: 478px; font-size: 10px; font-weight: 700; letter-spacing: 3px; color: #C9A24D; }
+  .pills { top: 504px; height: 36px; }
+  .pill { position: static !important; display: inline-block; height: 36px; margin: 0 6px; padding: 0 22px; border: 1px solid #C9A24D; border-radius: 18px; background: #FBF8F0; font-size: 12px; line-height: 34px; vertical-align: top; font-weight: 600; color: #0B1F3A; white-space: nowrap; }
+
+  .fl { left: 100px; top: 590px; width: 923px; height: 1px; background: #E5E7EB; }
+  .qr { left: 100px; top: 610px; width: 92px; height: 92px; object-fit: contain; border: 1px solid #E5E7EB; padding: 3px; background: #FFFFFF; }
+  .v1 { left: 206px; top: 622px; font-size: 11px; line-height: 20px; font-weight: 700; letter-spacing: 1px; color: #0B1F3A; white-space: nowrap; }
+  .v2 { left: 206px; top: 642px; font-size: 11px; line-height: 20px; font-weight: 700; font-family: "Courier New", monospace; color: #0B1F3A; white-space: nowrap; }
+  .v3 { left: 206px; top: 662px; font-size: 11px; line-height: 20px; color: #6B7280; white-space: nowrap; }
+  .v4 { left: 206px; top: 682px; font-size: 11px; line-height: 20px; color: #1E5EFF; white-space: nowrap; }
+
+  .badge { left: 511px; top: 602px; width: 100px; height: 100px; object-fit: contain; }
+  .auth { top: 710px; font-size: 9px; font-weight: 700; letter-spacing: 3px; color: #C9A24D; }
+
+  .sig { left: 817px; top: 598px; width: 180px; height: 64px; object-fit: contain; }
+  .sl  { left: 790px; top: 668px; width: 233px; height: 1px; background: #0B1F3A; }
+  .sg  { left: 790px; top: 674px; width: 233px; text-align: center; font-family: "Playfair Display", Georgia, serif; font-weight: 700; font-size: 16px; line-height: 20px; color: #0B1F3A; }
+  .sr  { left: 790px; top: 695px; width: 233px; text-align: center; font-size: 12px; line-height: 16px; font-weight: 600; color: #C9A24D; }
+  .so  { left: 790px; top: 712px; width: 233px; text-align: center; font-size: 11px; line-height: 16px; color: #6B7280; }
+
+  .ph { display: block; border: 1px dashed #9CA3AF; background: #F9FAFB; color: #6B7280; font-size: 9px; font-weight: 600; text-align: center; padding-top: 12px; }
+  @media print { html, body { height: 210mm; overflow: hidden; background: #fff; } .toolbar { display: none; } #cert { margin: 0; } }
+</style>
+</head>
+<body>
+<div class="toolbar"><button id="pr">Print / Save as PDF (best quality)</button> <button id="dl">Download PDF (image)</button></div>
+
+<div id="cert">
+  <div class="b-out"></div><div class="b-in"></div>
+  <div class="cn tl"></div><div class="cn tr"></div><div class="cn bl"></div><div class="cn br"></div>
+  <div class="c wm">FE</div>
+
+  <img class="logo" src="assets/logo.png" alt="Fusion Engine Technology" data-ph="LOGO">
+  <div class="c tag">INNOVATE • INTEGRATE • ACCELERATE</div>
+  <div class="c top">OFFICIAL CREDENTIAL OF ACHIEVEMENT</div>
+
+  <div class="reg-l">REGISTERED &amp; RECOGNIZED</div>
+  <div class="reg-i">
+    <img src="assets/duns.png" alt="DUNS" data-ph="D-U-N-S">
+    <img src="assets/msme.png" alt="MSME" data-ph="MSME">
+    <img src="assets/gem.png"  alt="GeM"  data-ph="GeM">
+  </div>
+
+  <div class="c title">CERTIFICATE OF INTERNSHIP COMPLETION</div>
+  <div class="div-l"></div><div class="div-d"></div>
+
+  <div class="c pres">THIS CREDENTIAL IS PROUDLY PRESENTED TO</div>
+  <div class="c name" id="name"></div>
+  <div class="c col">from <b id="college"></b></div>
+  <div class="desc" id="desc"></div>
+  <div class="c skl">COMPETENCIES &amp; SKILLS VALIDATED</div>
+  <div class="c pills" id="pills"></div>
+
+  <div class="fl"></div>
+  <img class="qr" src="assets/qr.png" alt="QR" data-ph="QR">
+  <div class="v1">OFFICIAL VERIFICATION</div>
+  <div class="v2" id="certId"></div>
+  <div class="v3" id="issued"></div>
+  <div class="v4" id="verifyUrl"></div>
+
+  <img class="badge" src="assets/badge.png" alt="Seal" data-ph="BADGE">
+  <div class="c auth">AUTHENTIC CREDENTIAL</div>
+
+  <img class="sig" src="assets/signature.png" alt="Signature" data-ph="SIGNATURE">
+  <div class="sl"></div>
+  <div class="sg" id="signer"></div>
+  <div class="sr" id="signerRole"></div>
+  <div class="so" id="signerOrg"></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+  /* ===== EDIT ONLY THIS OBJECT TO REUSE FOR OTHER INTERNS ===== */
+  const DATA = {
+    name: "Meikumar S",
+    college: "Government College of Engineering Salem",
+    role: "AI/ML Engineering Intern",
+    companyShort: "Fusion Engine Technology",
+    start: "01 June 2026", end: "31 August 2026",
+    skills: ["Machine Learning Pipelines", "Python & Data Modeling", "Neural Networks", "Model Deployment"],
+    certId: "FET/INT/AI-ML/2026/001", issued: "02 September 2026",
+    verifyUrl: "www.fusionengine.in/verify",
+    signer: "Prakash Ramakrishnan", signerRole: "Founder & Proprietor", signerOrg: "Fusion Engine Technology"
+  };
+  /* ============================================================ */
+  const $ = id => document.getElementById(id);
+  const esc = s => s.replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+  $("name").textContent = DATA.name;
+  $("college").textContent = DATA.college;
+  $("desc").innerHTML = `for successfully completing an intensive software engineering internship as an <b>${esc(DATA.role)}</b> at <b>${esc(DATA.companyShort)}</b> from <b>${esc(DATA.start)}</b> to <b>${esc(DATA.end)}</b>.`;
+  $("pills").innerHTML = DATA.skills.map(s => `<span class="pill">${esc(s)}</span>`).join("");
+  $("certId").textContent = "ID: " + DATA.certId;
+  $("issued").textContent = "Issued: " + DATA.issued;
+  $("verifyUrl").textContent = DATA.verifyUrl;
+  $("signer").textContent = DATA.signer;
+  $("signerRole").textContent = DATA.signerRole;
+  $("signerOrg").textContent = DATA.signerOrg;
+
+  document.querySelectorAll("img[data-ph]").forEach(img => {
+    const swap = () => { const d = document.createElement("div"); d.className = "ph " + img.className;
+      d.textContent = img.dataset.ph; img.replaceWith(d); };
+    img.addEventListener("error", swap);
+    if (img.complete && img.naturalWidth === 0) swap();
+  });
+
+  /* Download: render the fixed-size certificate to a canvas, then place it on an A4 landscape PDF page */
+  async function downloadPDF() {
+    const btn = $("dl"); btn.disabled = true; btn.textContent = "Preparing...";
+    try {
+      await document.fonts.ready;
+      window.scrollTo(0, 0);
+      const el = $("cert");
+      const canvas = await html2canvas(el, {
+        scale: 3, useCORS: true, backgroundColor: "#FFFFFF",
+        width: 1123, height: 794, windowWidth: 1400, scrollX: 0, scrollY: 0
+      });
+      const pdf = new window.jspdf.jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+      pdf.addImage(canvas.toDataURL("image/png"), "PNG", 0, 0, 297, 210);
+      pdf.save("Certificate-" + DATA.name.replace(/\s+/g, "-") + ".pdf");
+    } finally { btn.disabled = false; btn.textContent = "Download PDF"; }
+  }
+  $("dl").addEventListener("click", downloadPDF);
+  $("pr").addEventListener("click", () => window.print());
+</script>
+</body>
+</html>

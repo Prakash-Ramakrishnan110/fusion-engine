@@ -55,6 +55,8 @@ const IntegrationsPage = lazy(() => import("./portal/pages/IntegrationsPage"));
 const ProjectBriefsPage = lazy(() => import("./portal/pages/ProjectBriefsPage"));
 const StandupsPage = lazy(() => import("./portal/pages/StandupsPage"));
 const CandidateAgreementSignPage = lazy(() => import("./portal/pages/CandidateAgreementSignPage"));
+const CertificateVerificationPage = lazy(() => import("./pages/CertificateVerificationPage"));
+const CertificateManagementPage = lazy(() => import("./portal/pages/CertificateManagementPage"));
 
 const PageLoader = () => (
   <div className="flex items-center justify-center min-h-[60vh] w-full">
@@ -90,6 +92,8 @@ const App = () => (
             <Route path="/refund-policy" element={<RefundPolicy />} />
             <Route path="/500" element={<ServerError />} />
             <Route path="/maintenance" element={<Maintenance />} />
+            <Route path="/verify/*" element={<CertificateVerificationPage />} />
+            <Route path="/verify" element={<CertificateVerificationPage />} />
             
             {/* Internal Workforce Portal (Login & Protected Shell sharing single PortalProvider) */}
             <Route element={<PortalRoot />}>
@@ -115,6 +119,7 @@ const App = () => (
                 <Route path="integrations" element={<IntegrationsPage />} />
                 <Route path="briefs" element={<ProjectBriefsPage />} />
                 <Route path="standups" element={<StandupsPage />} />
+                <Route path="certificates" element={<CertificateManagementPage />} />
               </Route>
             </Route>
 

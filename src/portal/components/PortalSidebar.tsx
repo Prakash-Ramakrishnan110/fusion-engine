@@ -14,6 +14,7 @@ import {
   BookOpen,
   Clock,
   Briefcase,
+  Award,
   LogOut,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
@@ -139,6 +140,12 @@ export const PortalSidebar: React.FC<PortalSidebarProps> = ({ className, onNavig
           path: '/portal/documents',
           icon: FileText,
           badge: (ctx) => ctx.documents.length,
+          allowedRoles: ['admin', 'super_admin'],
+        },
+        {
+          name: 'Certificates',
+          path: '/portal/certificates',
+          icon: Award,
           allowedRoles: ['admin', 'super_admin'],
         },
       ],

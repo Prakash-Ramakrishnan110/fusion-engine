@@ -364,6 +364,25 @@ export const seoData: Record<string, PageSEO> = {
       SALES_JOB_SCHEMA
     ]
   },
+  "/verify": {
+    title: "Official Certificate Verification | Fusion Engine Technology",
+    description: "Verify authentic internship, training, and achievement credentials issued by Fusion Engine Technology. Fast, cryptographic verification for employers and institutions.",
+    keywords: "certificate verification, verify internship certificate, Fusion Engine credential check, authentic certificate lookup",
+    canonical: `${SITE_URL}/verify`,
+    ogImage: DEFAULT_OG_IMAGE,
+    ogType: "website",
+    schemaJsonLd: [
+      ORG_SCHEMA,
+      {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          { "@type": "ListItem", "position": 1, "name": "Home", "item": SITE_URL },
+          { "@type": "ListItem", "position": 2, "name": "Certificate Verification", "item": `${SITE_URL}/verify` }
+        ]
+      }
+    ]
+  },
   "/privacy": {
     title: "Privacy Policy & Data Security | Fusion Engine Technology",
     description: "Read Fusion Engine Technology's Privacy Policy regarding client data protection, NDA standards, confidentiality, and GDPR compliance.",
