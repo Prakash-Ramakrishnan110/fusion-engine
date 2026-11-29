@@ -278,65 +278,42 @@ export function mapCertificateToRow(cert: Certificate): any {
 }
 
 /**
- * Get all certificates from Supabase with LocalStorage fallback
+ * Get all certificates from Supabase (single source of truth when configured),
+ * falling back to LocalStorage only when Supabase is unconfigured or unreachable.
  */
 export async function getCertificates(): Promise<Certificate[]> {
-  let localCerts: Certificate[] = [];
+  if (isSupabaseConfigured()) {
+    try {
+      const { data, error } = await supabase
+        .from('certificates' as any)
+        .select('*')
+        .order('created_at', { ascending: false });
+
+      if (!error && Array.isArray(data)) {
+        const dbCerts = data.map(mapRowToCertificate);
+        // Mirror exact Supabase state to LocalStorage (deletions in backend immediately reflect here)
+        try {
+          localStorage.setItem(STORAGE_KEYS.CERTIFICATES, JSON.stringify(dbCerts));
+        } catch {}
+        return dbCerts;
+      }
+
+      if (error) {
+        console.warn('Supabase getCertificates error:', error.message);
+      }
+    } catch (err) {
+      console.warn('Network error in getCertificates:', err);
+    }
+  }
+
+  // Offline / unconfigured fallback
   try {
     const raw = localStorage.getItem(STORAGE_KEYS.CERTIFICATES);
     if (raw) {
-      localCerts = JSON.parse(raw);
-    } else {
-      // Seed initial draft records
-      localCerts = [...INITIAL_DRAFT_CERTIFICATES];
-      localStorage.setItem(STORAGE_KEYS.CERTIFICATES, JSON.stringify(localCerts));
+      return JSON.parse(raw);
     }
-  } catch {
-    localCerts = [...INITIAL_DRAFT_CERTIFICATES];
-  }
-
-  if (!isSupabaseConfigured()) {
-    return localCerts;
-  }
-
-  try {
-    const { data, error } = await supabase
-      .from('certificates' as any)
-      .select('*')
-      .order('created_at', { ascending: false });
-
-    if (error) {
-      console.warn('Supabase getCertificates note:', error.message);
-      return localCerts;
-    }
-
-    if (data && data.length > 0) {
-      const dbCerts = data.map(mapRowToCertificate);
-      // Merge: Keep db records as source of truth, combine with local drafts if any un-synced
-      const mergedMap = new Map<string, Certificate>();
-      localCerts.forEach((c) => mergedMap.set(c.certificateNumber, c));
-      dbCerts.forEach((c) => mergedMap.set(c.certificateNumber, c));
-      const merged = Array.from(mergedMap.values());
-      try {
-        localStorage.setItem(STORAGE_KEYS.CERTIFICATES, JSON.stringify(merged));
-      } catch {}
-      return merged;
-    }
-
-    // If Supabase is empty, push initial drafts up
-    for (const draft of localCerts) {
-      const { error: upsertErr } = await supabase
-        .from('certificates' as any)
-        .upsert(mapCertificateToRow(draft), { onConflict: 'certificate_number' });
-      if (upsertErr) {
-        console.error('Supabase seed upsert error:', upsertErr.message, upsertErr.details);
-      }
-    }
-    return localCerts;
-  } catch (err) {
-    console.warn('Network error in getCertificates:', err);
-    return localCerts;
-  }
+  } catch {}
+  return [];
 }
 
 /**
