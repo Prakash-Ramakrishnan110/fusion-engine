@@ -10,6 +10,7 @@ import { ThemeProvider } from "next-themes";
 import { Loader2 } from "lucide-react";
 import ChatWidget from "./components/ChatWidget";
 import OnboardingModal from "./components/OnboardingModal";
+import { ReferralTracker } from "./components/ReferralTracker";
 
 // Lazy load pages
 const Index = lazy(() => import("./pages/Index"));
@@ -57,6 +58,8 @@ const StandupsPage = lazy(() => import("./portal/pages/StandupsPage"));
 const CandidateAgreementSignPage = lazy(() => import("./portal/pages/CandidateAgreementSignPage"));
 const CertificateVerificationPage = lazy(() => import("./pages/CertificateVerificationPage"));
 const CertificateManagementPage = lazy(() => import("./portal/pages/CertificateManagementPage"));
+const PartnersPage = lazy(() => import("./pages/PartnersPage"));
+const AffiliatesPage = lazy(() => import("./portal/pages/AffiliatesPage"));
 
 const PageLoader = () => (
   <div className="flex items-center justify-center min-h-[60vh] w-full">
@@ -73,6 +76,7 @@ const App = () => (
       <ToasterSonner />
       <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <ScrollToTop />
+        <ReferralTracker />
         <Breadcrumbs />
         <Suspense fallback={<PageLoader />}>
           <Routes>
@@ -94,6 +98,8 @@ const App = () => (
             <Route path="/maintenance" element={<Maintenance />} />
             <Route path="/verify/*" element={<CertificateVerificationPage />} />
             <Route path="/verify" element={<CertificateVerificationPage />} />
+            <Route path="/partners" element={<PartnersPage />} />
+            <Route path="/affiliate" element={<PartnersPage />} />
             
             {/* Internal Workforce Portal (Login & Protected Shell sharing single PortalProvider) */}
             <Route element={<PortalRoot />}>
@@ -120,6 +126,7 @@ const App = () => (
                 <Route path="briefs" element={<ProjectBriefsPage />} />
                 <Route path="standups" element={<StandupsPage />} />
                 <Route path="certificates" element={<CertificateManagementPage />} />
+                <Route path="affiliates" element={<AffiliatesPage />} />
               </Route>
             </Route>
 

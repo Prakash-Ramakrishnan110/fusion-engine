@@ -8,6 +8,7 @@ const quickLinks = [
   { label: "Why Us", href: "/why-us" },
   { label: "About Us", href: "/about" },
   { label: "Careers (We're Hiring)", href: "/careers" },
+  { label: "Partner & Affiliate Program", href: "/partners" },
 ];
 
 const serviceLinks = ["Mobile Apps", "Web Platforms", "SaaS Products", "AI Systems", "Automation", "Cloud"];

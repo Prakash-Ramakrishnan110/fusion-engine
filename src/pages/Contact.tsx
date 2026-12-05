@@ -6,6 +6,7 @@ import Footer from "@/components/Footer";
 import usePageMeta from "@/hooks/usePageMeta";
 import LottieAnimation, { LOTTIE_URLS } from "@/components/LottieAnimation";
 import emailjs from '@emailjs/browser';
+import { getActiveReferralCode, recordReferralLead } from "@/portal/services/affiliateService";
 
 const Contact = () => {
   usePageMeta("Contact", "📬");
@@ -52,12 +53,30 @@ const Contact = () => {
         PUBLIC_KEY
       );
       
+      const activeRef = getActiveReferralCode();
+      await recordReferralLead({
+        referralCode: activeRef,
+        clientName: formData.name,
+        clientEmail: formData.email,
+        clientPhone: formData.phone,
+        projectType: 'Contact Form Inquiry',
+      });
+
       setSubmitted(true);
       setTimeout(() => setSubmitted(false), 6000);
       setFormData({ name: "", email: "", phone: "", message: "" });
     } catch (error) {
       console.error('EmailJS send error:', error);
       // Graceful fallback to guarantee submission feedback to client
+      const activeRef = getActiveReferralCode();
+      await recordReferralLead({
+        referralCode: activeRef,
+        clientName: formData.name,
+        clientEmail: formData.email,
+        clientPhone: formData.phone,
+        projectType: 'Contact Form Inquiry',
+      });
+
       setSubmitted(true);
       setTimeout(() => setSubmitted(false), 6000);
       setFormData({ name: "", email: "", phone: "", message: "" });
