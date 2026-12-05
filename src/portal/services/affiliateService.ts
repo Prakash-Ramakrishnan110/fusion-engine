@@ -1,4 +1,16 @@
-import { supabase, isSupabaseConfigured } from '@/lib/supabase';
+import {
+  collection,
+  doc,
+  getDocs,
+  increment,
+  orderBy,
+  query,
+  setDoc,
+  updateDoc,
+  where,
+  limit as fsLimit,
+} from 'firebase/firestore';
+import { db, isFirebaseConfigured } from '@/lib/firebase';
 import type {
   Affiliate,
   AffiliatePromoCode,
@@ -164,19 +176,17 @@ export async function captureReferralFromUrl(search: string): Promise<string | n
   }
 }
 
+const stripUndefined = <T extends Record<string, any>>(obj: T): Partial<T> =>
+  Object.fromEntries(Object.entries(obj).filter(([, v]) => v !== undefined)) as Partial<T>;
+
 async function incrementAffiliateClick(referralCode: string): Promise<void> {
-  if (isSupabaseConfigured()) {
+  if (isFirebaseConfigured() && db) {
     try {
-      const { data } = await supabase
-        .from('affiliates' as any)
-        .select('id, total_clicks')
-        .eq('referral_code', referralCode)
-        .maybeSingle();
-      if (data) {
-        await supabase
-          .from('affiliates' as any)
-          .update({ total_clicks: Number((data as any).total_clicks || 0) + 1 })
-          .eq('id', (data as any).id);
+      const snap = await getDocs(
+        query(collection(db, 'affiliates'), where('referralCode', '==', referralCode), fsLimit(1))
+      );
+      if (!snap.empty) {
+        await updateDoc(doc(db, 'affiliates', snap.docs[0].id), { totalClicks: increment(1) });
       }
     } catch {}
   }
@@ -198,20 +208,14 @@ async function incrementAffiliateClick(referralCode: string): Promise<void> {
 // ============================================================================
 
 export async function getAffiliates(): Promise<Affiliate[]> {
-  if (isSupabaseConfigured()) {
+  if (isFirebaseConfigured() && db) {
     try {
-      const { data, error } = await supabase
-        .from('affiliates' as any)
-        .select('*')
-        .order('created_at', { ascending: false });
-
-      if (!error && Array.isArray(data)) {
-        const list = data.map(mapRowToAffiliate);
-        try {
-          localStorage.setItem(STORAGE_KEYS.AFFILIATES, JSON.stringify(list));
-        } catch {}
-        return list;
-      }
+      const snap = await getDocs(query(collection(db, 'affiliates'), orderBy('createdAt', 'desc')));
+      const list = snap.docs.map((d) => ({ ...d.data(), id: d.id } as Affiliate));
+      try {
+        localStorage.setItem(STORAGE_KEYS.AFFILIATES, JSON.stringify(list));
+      } catch {}
+      return list;
     } catch {}
   }
 
@@ -276,13 +280,8 @@ export async function applyAsAffiliate(input: {
       localStorage.setItem(STORAGE_KEYS.AFFILIATES, JSON.stringify(updated));
     } catch {}
 
-    if (isSupabaseConfigured()) {
-      const { error } = await supabase
-        .from('affiliates' as any)
-        .upsert(mapAffiliateToRow(newAffiliate), { onConflict: 'email' });
-      if (error) {
-        console.error('Supabase applyAsAffiliate error:', error.message);
-      }
+    if (isFirebaseConfigured() && db) {
+      await setDoc(doc(db, 'affiliates', newAffiliate.id), stripUndefined(newAffiliate), { merge: true });
     }
 
     return { success: true, affiliate: newAffiliate };
@@ -311,13 +310,8 @@ export async function updateAffiliate(
       localStorage.setItem(STORAGE_KEYS.AFFILIATES, JSON.stringify(list));
     } catch {}
 
-    if (isSupabaseConfigured()) {
-      const { error } = await supabase
-        .from('affiliates' as any)
-        .upsert(mapAffiliateToRow(updatedItem), { onConflict: 'id' });
-      if (error) {
-        console.error('Supabase updateAffiliate error:', error.message);
-      }
+    if (isFirebaseConfigured() && db) {
+      await setDoc(doc(db, 'affiliates', updatedItem.id), stripUndefined(updatedItem), { merge: true });
     }
 
     return { success: true };
@@ -331,20 +325,16 @@ export async function updateAffiliate(
 // ============================================================================
 
 export async function getAffiliateReferrals(): Promise<AffiliateReferral[]> {
-  if (isSupabaseConfigured()) {
+  if (isFirebaseConfigured() && db) {
     try {
-      const { data, error } = await supabase
-        .from('affiliate_referrals' as any)
-        .select('*')
-        .order('created_at', { ascending: false });
-
-      if (!error && Array.isArray(data)) {
-        const list = data.map(mapRowToReferral);
-        try {
-          localStorage.setItem(STORAGE_KEYS.REFERRALS, JSON.stringify(list));
-        } catch {}
-        return list;
-      }
+      const snap = await getDocs(
+        query(collection(db, 'affiliate_referrals'), orderBy('createdAt', 'desc'))
+      );
+      const list = snap.docs.map((d) => ({ ...d.data(), id: d.id } as AffiliateReferral));
+      try {
+        localStorage.setItem(STORAGE_KEYS.REFERRALS, JSON.stringify(list));
+      } catch {}
+      return list;
     } catch {}
   }
 
@@ -411,10 +401,8 @@ export async function recordReferralLead(input: {
       localStorage.setItem(STORAGE_KEYS.REFERRALS, JSON.stringify([newReferral, ...existing]));
     } catch {}
 
-    if (isSupabaseConfigured()) {
-      await supabase
-        .from('affiliate_referrals' as any)
-        .insert(mapReferralToRow(newReferral));
+    if (isFirebaseConfigured() && db) {
+      await setDoc(doc(db, 'affiliate_referrals', newReferral.id), stripUndefined(newReferral));
     }
   } catch (err) {
     console.warn('recordReferralLead error:', err);
@@ -461,13 +449,8 @@ export async function updateReferralDeal(
       localStorage.setItem(STORAGE_KEYS.REFERRALS, JSON.stringify(list));
     } catch {}
 
-    if (isSupabaseConfigured()) {
-      const { error } = await supabase
-        .from('affiliate_referrals' as any)
-        .upsert(mapReferralToRow(updatedItem), { onConflict: 'id' });
-      if (error) {
-        console.error('Supabase updateReferralDeal error:', error.message);
-      }
+    if (isFirebaseConfigured() && db) {
+      await setDoc(doc(db, 'affiliate_referrals', updatedItem.id), stripUndefined(updatedItem), { merge: true });
     }
 
     return { success: true };
@@ -509,8 +492,8 @@ export async function createManualReferral(input: {
       localStorage.setItem(STORAGE_KEYS.REFERRALS, JSON.stringify([item, ...existing]));
     } catch {}
 
-    if (isSupabaseConfigured()) {
-      await supabase.from('affiliate_referrals' as any).insert(mapReferralToRow(item));
+    if (isFirebaseConfigured() && db) {
+      await setDoc(doc(db, 'affiliate_referrals', item.id), stripUndefined(item));
     }
     return { success: true };
   } catch (err: any) {
@@ -523,20 +506,16 @@ export async function createManualReferral(input: {
 // ============================================================================
 
 export async function getPromoCodes(): Promise<AffiliatePromoCode[]> {
-  if (isSupabaseConfigured()) {
+  if (isFirebaseConfigured() && db) {
     try {
-      const { data, error } = await supabase
-        .from('affiliate_promo_codes' as any)
-        .select('*')
-        .order('created_at', { ascending: false });
-
-      if (!error && Array.isArray(data)) {
-        const list = data.map(mapRowToPromo);
-        try {
-          localStorage.setItem(STORAGE_KEYS.PROMOS, JSON.stringify(list));
-        } catch {}
-        return list;
-      }
+      const snap = await getDocs(
+        query(collection(db, 'affiliate_promo_codes'), orderBy('createdAt', 'desc'))
+      );
+      const list = snap.docs.map((d) => ({ ...d.data(), id: d.id } as AffiliatePromoCode));
+      try {
+        localStorage.setItem(STORAGE_KEYS.PROMOS, JSON.stringify(list));
+      } catch {}
+      return list;
     } catch {}
   }
 
@@ -569,18 +548,8 @@ export async function createPromoCode(input: {
       localStorage.setItem(STORAGE_KEYS.PROMOS, JSON.stringify([promo, ...existing]));
     } catch {}
 
-    if (isSupabaseConfigured()) {
-      await supabase.from('affiliate_promo_codes' as any).upsert(
-        {
-          id: promo.id,
-          code: promo.code,
-          affiliate_id: promo.affiliateId || null,
-          referral_code: promo.referralCode,
-          discount_pct: promo.discountPct,
-          is_active: true,
-        },
-        { onConflict: 'code' }
-      );
+    if (isFirebaseConfigured() && db) {
+      await setDoc(doc(db, 'affiliate_promo_codes', promo.id), stripUndefined(promo), { merge: true });
     }
     return { success: true };
   } catch (err: any) {
@@ -593,11 +562,8 @@ export async function togglePromoCode(id: string, isActive: boolean): Promise<vo
     const existing = await getPromoCodes();
     const updated = existing.map((p) => (p.id === id ? { ...p, isActive } : p));
     localStorage.setItem(STORAGE_KEYS.PROMOS, JSON.stringify(updated));
-    if (isSupabaseConfigured()) {
-      await supabase
-        .from('affiliate_promo_codes' as any)
-        .update({ is_active: isActive })
-        .eq('id', id);
+    if (isFirebaseConfigured() && db) {
+      await updateDoc(doc(db, 'affiliate_promo_codes', id), { isActive });
     }
   } catch {}
 }

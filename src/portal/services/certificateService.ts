@@ -1,4 +1,14 @@
-import { supabase, isSupabaseConfigured } from '@/lib/supabase';
+import {
+  collection,
+  doc,
+  getDocs,
+  orderBy,
+  query,
+  setDoc,
+  where,
+  limit as fsLimit,
+} from 'firebase/firestore';
+import { db, isFirebaseConfigured } from '@/lib/firebase';
 import type { 
   Certificate, 
   CertificateAuditLog, 
@@ -186,32 +196,28 @@ export function mapCertificateToRow(cert: Certificate): any {
   return row;
 }
 
+function stripUndefined<T extends Record<string, any>>(obj: T): Partial<T> {
+  return Object.fromEntries(
+    Object.entries(obj).filter(([, v]) => v !== undefined)
+  ) as Partial<T>;
+}
+
 /**
- * Get all certificates from Supabase (single source of truth when configured),
- * falling back to LocalStorage only when Supabase is unconfigured or unreachable.
+ * Get all certificates from Firebase Firestore (single source of truth when configured),
+ * falling back to LocalStorage only when Firestore is unconfigured or unreachable.
  */
 export async function getCertificates(): Promise<Certificate[]> {
-  if (isSupabaseConfigured()) {
+  if (isFirebaseConfigured() && db) {
     try {
-      const { data, error } = await supabase
-        .from('certificates' as any)
-        .select('*')
-        .order('created_at', { ascending: false });
-
-      if (!error && Array.isArray(data)) {
-        const dbCerts = data.map(mapRowToCertificate);
-        // Mirror exact Supabase state to LocalStorage (deletions in backend immediately reflect here)
-        try {
-          localStorage.setItem(STORAGE_KEYS.CERTIFICATES, JSON.stringify(dbCerts));
-        } catch {}
-        return dbCerts;
-      }
-
-      if (error) {
-        console.warn('Supabase getCertificates error:', error.message);
-      }
+      const q = query(collection(db, 'certificates'), orderBy('createdAt', 'desc'));
+      const snap = await getDocs(q);
+      const dbCerts = snap.docs.map((d) => ({ ...d.data(), id: d.id } as Certificate));
+      try {
+        localStorage.setItem(STORAGE_KEYS.CERTIFICATES, JSON.stringify(dbCerts));
+      } catch {}
+      return dbCerts;
     } catch (err) {
-      console.warn('Network error in getCertificates:', err);
+      console.warn('Firestore getCertificates error:', err);
     }
   }
 
@@ -237,17 +243,17 @@ export async function getCertificateByTokenOrId(tokenOrId: string): Promise<Cert
   const withSlashes = cleanKey.replace(/[-_]/g, '/').toUpperCase();
   const withHyphens = cleanKey.replace(/[\/]/g, '-').toUpperCase();
 
-  // 1. Try Supabase cloud query
-  if (isSupabaseConfigured()) {
+  // 1. Try Firestore direct token or certificateNumber lookup
+  if (isFirebaseConfigured() && db) {
     try {
-      const { data, error } = await supabase
-        .from('certificates' as any)
-        .select('*')
-        .or(`verification_token.eq.${cleanKey},certificate_number.eq.${withSlashes}`)
-        .maybeSingle();
+      const colRef = collection(db, 'certificates');
+      const byTok = await getDocs(query(colRef, where('verificationToken', '==', cleanKey), fsLimit(1)));
+      const hit = !byTok.empty
+        ? byTok.docs[0]
+        : (await getDocs(query(colRef, where('certificateNumber', '==', withSlashes), fsLimit(1)))).docs[0];
 
-      if (!error && data) {
-        const cert = mapRowToCertificate(data);
+      if (hit) {
+        const cert = { ...hit.data(), id: hit.id } as Certificate;
         return {
           ...cert,
           studentEmail: undefined,
@@ -255,8 +261,8 @@ export async function getCertificateByTokenOrId(tokenOrId: string): Promise<Cert
           remarks: undefined,
         };
       }
-    } catch {
-      // Supabase table may not exist yet; fall back seamlessly to local store
+    } catch (err) {
+      console.warn('Firestore getCertificateByTokenOrId error:', err);
     }
   }
 
@@ -340,14 +346,9 @@ export async function createCertificate(
       localStorage.setItem(STORAGE_KEYS.CERTIFICATES, JSON.stringify(safe));
     }
 
-    // Save to Supabase
-    if (isSupabaseConfigured()) {
-      const { error: upsertErr } = await supabase
-        .from('certificates' as any)
-        .upsert(mapCertificateToRow(newCert), { onConflict: 'certificate_number' });
-      if (upsertErr) {
-        console.error('Supabase createCertificate upsert error:', upsertErr.message, upsertErr.details);
-      }
+    // Save to Firebase Firestore
+    if (isFirebaseConfigured() && db) {
+      await setDoc(doc(db, 'certificates', newCert.id), stripUndefined(newCert), { merge: true });
     }
 
     // Add audit log
@@ -395,13 +396,8 @@ export async function issueCertificate(
     list[index] = updatedCert;
     localStorage.setItem(STORAGE_KEYS.CERTIFICATES, JSON.stringify(list));
 
-    if (isSupabaseConfigured()) {
-      const { error: issueErr } = await supabase
-        .from('certificates' as any)
-        .upsert(mapCertificateToRow(updatedCert), { onConflict: 'certificate_number' });
-      if (issueErr) {
-        console.error('Supabase issueCertificate error:', issueErr.message, issueErr.details);
-      }
+    if (isFirebaseConfigured() && db) {
+      await setDoc(doc(db, 'certificates', updatedCert.id), stripUndefined(updatedCert), { merge: true });
     }
 
     await recordCertificateAudit({
@@ -455,13 +451,8 @@ export async function revokeCertificate(
     list[index] = updatedCert;
     localStorage.setItem(STORAGE_KEYS.CERTIFICATES, JSON.stringify(list));
 
-    if (isSupabaseConfigured()) {
-      const { error: revokeErr } = await supabase
-        .from('certificates' as any)
-        .upsert(mapCertificateToRow(updatedCert), { onConflict: 'certificate_number' });
-      if (revokeErr) {
-        console.error('Supabase revokeCertificate error:', revokeErr.message, revokeErr.details);
-      }
+    if (isFirebaseConfigured() && db) {
+      await setDoc(doc(db, 'certificates', updatedCert.id), stripUndefined(updatedCert), { merge: true });
     }
 
     await recordCertificateAudit({
@@ -499,21 +490,11 @@ export async function recordCertificateAudit(
     localStorage.setItem(STORAGE_KEYS.CERTIFICATE_AUDITS, JSON.stringify(updated));
   } catch {}
 
-  if (isSupabaseConfigured()) {
+  if (isFirebaseConfigured() && db) {
     try {
-      await supabase.from('certificate_audit_logs' as any).insert({
-        id: newLog.id,
-        certificate_id: UUID_REGEX.test(newLog.certificateId) ? newLog.certificateId : null,
-        certificate_number: newLog.certificateNumber,
-        action: newLog.action,
-        admin_name: newLog.adminName,
-        details: newLog.details,
-        previous_values: newLog.previousValues || null,
-        new_values: newLog.newValues || null,
-        created_at: newLog.createdAt,
-      });
+      await setDoc(doc(db, 'certificate_audit_logs', newLog.id), stripUndefined(newLog));
     } catch (e) {
-      console.warn('Supabase audit insert note:', e);
+      console.warn('Firestore audit insert note:', e);
     }
   }
 }
@@ -528,31 +509,15 @@ export async function getCertificateAuditLogs(certificateId?: string): Promise<C
     if (raw) localLogs = JSON.parse(raw);
   } catch {}
 
-  if (isSupabaseConfigured()) {
+  if (isFirebaseConfigured() && db) {
     try {
-      let query = supabase
-        .from('certificate_audit_logs' as any)
-        .select('*')
-        .order('created_at', { ascending: false })
-        .limit(100);
-
-      if (certificateId) {
-        query = query.eq('certificate_id', certificateId);
-      }
-
-      const { data, error } = await query;
-      if (!error && data && data.length > 0) {
-        return data.map((d: any) => ({
-          id: d.id,
-          certificateId: d.certificate_id,
-          certificateNumber: d.certificate_number,
-          action: d.action,
-          adminName: d.admin_name,
-          details: d.details,
-          previousValues: d.previous_values || undefined,
-          newValues: d.new_values || undefined,
-          createdAt: d.created_at,
-        }));
+      const colRef = collection(db, 'certificate_audit_logs');
+      const q = certificateId
+        ? query(colRef, where('certificateId', '==', certificateId), orderBy('createdAt', 'desc'), fsLimit(100))
+        : query(colRef, orderBy('createdAt', 'desc'), fsLimit(100));
+      const snap = await getDocs(q);
+      if (!snap.empty) {
+        return snap.docs.map((d) => ({ ...d.data(), id: d.id } as CertificateAuditLog));
       }
     } catch {}
   }
