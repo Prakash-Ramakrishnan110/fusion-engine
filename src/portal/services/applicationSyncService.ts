@@ -1,4 +1,15 @@
-import { supabase, isSupabaseConfigured } from '@/lib/supabase';
+import {
+  collection,
+  deleteDoc,
+  doc,
+  getDocs,
+  orderBy,
+  query,
+  setDoc,
+  updateDoc,
+  where,
+} from 'firebase/firestore';
+import { db, isFirebaseConfigured } from '@/lib/firebase';
 import type { JobApplication } from '../types';
 
 export const mapRowToApplication = (row: any): JobApplication => ({
@@ -70,68 +81,56 @@ export const mapApplicationToRow = (app: JobApplication): any => ({
 });
 
 /**
- * Fetch all candidate applications from Supabase with safe fallback
+ * Fetch all candidate applications from Firestore with safe fallback
  */
 export async function fetchApplicationsFromSupabase(): Promise<JobApplication[] | null> {
-  if (!isSupabaseConfigured()) return null;
+  if (!isFirebaseConfigured() || !db) return null;
   try {
-    const { data, error } = await supabase
-      .from('job_applications' as any)
-      .select('*')
-      .order('submitted_at', { ascending: false });
-
-    if (error) {
-      console.warn('Supabase fetch applications notice:', error.message);
-      return null;
-    }
-    if (!data) return [];
-    return (data as any[]).map(mapRowToApplication);
+    const q = query(collection(db, 'job_applications'), orderBy('submitted_at', 'desc'));
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => mapRowToApplication({ id: d.id, ...d.data() }));
   } catch (err) {
-    console.warn('Supabase fetch applications network error:', err);
+    console.warn('Firestore fetch applications error:', err);
     return null;
   }
 }
 
 /**
- * Save new candidate application to Supabase with resume data support
+ * Save new candidate application to Firestore with resume data support
  */
 export async function saveApplicationToSupabase(app: JobApplication): Promise<boolean> {
-  if (!isSupabaseConfigured()) return false;
+  if (!isFirebaseConfigured() || !db) return false;
   try {
     const row = mapApplicationToRow(app);
-    const { error } = await supabase
-      .from('job_applications' as any)
-      .upsert(row, { onConflict: 'reference_code' });
-
-    if (error) {
-      // If column resume_file_data does not exist yet in Supabase SQL, retry without it so applicant record is preserved
-      if ((error.code === '42703' || error.message.includes('resume_file_data')) && row.resume_file_data) {
-        console.warn('Notice: resume_file_data column pending in Supabase table; saving record without binary payload...');
-        const fallbackRow = { ...row };
-        delete fallbackRow.resume_file_data;
-        const { error: retryErr } = await supabase
-          .from('job_applications' as any)
-          .upsert(fallbackRow, { onConflict: 'reference_code' });
-        if (!retryErr) return true;
-      }
-      console.warn('Supabase save application error:', error.message);
-      return false;
-    }
+    const docId = String(row.id || row.reference_code);
+    row.id = docId;
+    await setDoc(doc(db, 'job_applications', docId), row, { merge: true });
     return true;
   } catch (err) {
-    console.warn('Supabase save application network error:', err);
+    console.warn('Firestore save application error:', err);
     return false;
   }
 }
 
+async function resolveApplicationDocIds(refOrId: string): Promise<string[]> {
+  if (!db) return [];
+  const ids = new Set<string>([refOrId]);
+  const qById = query(collection(db, 'job_applications'), where('id', '==', refOrId));
+  const qByRef = query(collection(db, 'job_applications'), where('reference_code', '==', refOrId));
+  const [snapId, snapRef] = await Promise.all([getDocs(qById), getDocs(qByRef)]);
+  snapId.forEach((d) => ids.add(d.id));
+  snapRef.forEach((d) => ids.add(d.id));
+  return Array.from(ids);
+}
+
 /**
- * Update candidate application in Supabase (e.g. status, signed agreement, resume data)
+ * Update candidate application in Firestore (e.g. status, signed agreement, resume data)
  */
 export async function updateApplicationInSupabase(
   refOrId: string,
   updates: Partial<JobApplication>
 ): Promise<boolean> {
-  if (!isSupabaseConfigured()) return false;
+  if (!isFirebaseConfigured() || !db) return false;
   try {
     const partialRow: any = { updated_at: new Date().toISOString() };
     if (updates.status !== undefined) partialRow.status = updates.status;
@@ -152,48 +151,35 @@ export async function updateApplicationInSupabase(
     if (updates.resumeFileName !== undefined) partialRow.resume_file_name = updates.resumeFileName;
     if (updates.resumeFileData !== undefined) partialRow.resume_file_data = updates.resumeFileData;
 
-    const { error } = await supabase
-      .from('job_applications' as any)
-      .update(partialRow)
-      .or(`id.eq.${refOrId},reference_code.eq.${refOrId}`);
-
-    if (error) {
-      if ((error.code === '42703' || error.message.includes('resume_file_data')) && partialRow.resume_file_data) {
-        delete partialRow.resume_file_data;
-        const { error: retryErr } = await supabase
-          .from('job_applications' as any)
-          .update(partialRow)
-          .or(`id.eq.${refOrId},reference_code.eq.${refOrId}`);
-        if (!retryErr) return true;
+    const targetIds = await resolveApplicationDocIds(refOrId);
+    for (const id of targetIds) {
+      try {
+        await updateDoc(doc(db, 'job_applications', id), partialRow);
+        return true;
+      } catch {
+        // try next matching id
       }
-      console.warn('Supabase update application error:', error.message);
-      return false;
     }
-    return true;
+    return false;
   } catch (err) {
-    console.warn('Supabase update application network error:', err);
+    console.warn('Firestore update application error:', err);
     return false;
   }
 }
 
 /**
- * Delete candidate application from Supabase
+ * Delete candidate application from Firestore
  */
 export async function deleteApplicationFromSupabase(refOrId: string): Promise<boolean> {
-  if (!isSupabaseConfigured()) return false;
+  if (!isFirebaseConfigured() || !db) return false;
   try {
-    const { error } = await supabase
-      .from('job_applications' as any)
-      .delete()
-      .or(`id.eq.${refOrId},reference_code.eq.${refOrId}`);
-
-    if (error) {
-      console.warn('Supabase delete application error:', error.message);
-      return false;
+    const targetIds = await resolveApplicationDocIds(refOrId);
+    for (const id of targetIds) {
+      await deleteDoc(doc(db, 'job_applications', id));
     }
     return true;
   } catch (err) {
-    console.warn('Supabase delete application network error:', err);
+    console.warn('Firestore delete application error:', err);
     return false;
   }
 }

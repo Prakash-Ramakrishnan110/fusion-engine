@@ -16,5 +16,14 @@ service cloud.firestore {
     match /affiliate_promo_codes/{docId} {
       allow read, write: if true;
     }
+    match /job_applications/{docId} {
+      allow read, write: if true;
+    }
+    match /notifications/{docId} {
+      allow read, write: if true;
+    }
+    match /profiles/{docId} {
+      allow read, write: if true;
+    }
   }
 }
