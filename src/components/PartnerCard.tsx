@@ -125,7 +125,7 @@ export const PartnerCard: React.FC<PartnerCardProps> = ({
       ctx.fillText(partner.fullName, 68, 248);
 
       ctx.fillStyle = '#1D4ED8';
-      ctx.font = 'bold 26px monospace';
+      ctx.font = 'bold 26px sans-serif';
       ctx.fillText(`Partner ID: ${partner.referralCode}`, 68, 302);
 
       ctx.fillStyle = '#334155';
@@ -162,7 +162,7 @@ export const PartnerCard: React.FC<PartnerCardProps> = ({
       ctx.lineWidth = 2;
       ctx.strokeRect(68, 530, 1064, 78);
       ctx.fillStyle = '#0F172A';
-      ctx.font = '22px monospace';
+      ctx.font = '22px sans-serif';
       ctx.fillText(partnerLink, 96, 577);
 
       const url = canvas.toDataURL('image/png');
@@ -228,7 +228,7 @@ export const PartnerCard: React.FC<PartnerCardProps> = ({
                 <div className="text-lg font-bold tracking-tight text-slate-900 truncate">
                   {partner.fullName}
                 </div>
-                <div className="text-xs font-mono font-semibold text-blue-700 mt-0.5">
+                <div className="text-xs font-semibold tracking-wide text-blue-700 mt-0.5">
                   Partner ID: {partner.referralCode}
                 </div>
               </div>
@@ -256,9 +256,9 @@ export const PartnerCard: React.FC<PartnerCardProps> = ({
 
           {/* Link Bar */}
           <div className="mt-4 flex items-center gap-2 rounded-lg bg-slate-50 px-3 py-2 border border-slate-200">
-            <code className="flex-1 text-[11px] font-mono text-slate-700 truncate">
+            <span className="flex-1 text-[11px] font-medium text-slate-700 truncate">
               {partnerLink}
-            </code>
+            </span>
             <Button
               type="button"
               size="sm"
