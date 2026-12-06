@@ -135,6 +135,12 @@ const Footer = () => {
             <Link to="/refund-policy" className="hover:text-foreground transition-colors font-medium">
               Refund & Cancellation
             </Link>
+            <Link
+              to="/portal/login"
+              className="px-3 py-1 rounded-md border border-border/60 bg-secondary/50 hover:bg-secondary hover:text-foreground transition-colors font-medium"
+            >
+              Portal Login
+            </Link>
           </div>
         </div>
       </div>
