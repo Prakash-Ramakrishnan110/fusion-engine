@@ -27,7 +27,9 @@ import {
   Wallet,
   RefreshCw,
   ExternalLink,
+  Mail,
 } from 'lucide-react';
+import { PartnerEmailModal } from '../components/PartnerEmailModal';
 import {
   getAffiliates,
   getAffiliateReferrals,
@@ -70,6 +72,7 @@ export const AffiliatesPage: React.FC = () => {
   // Payout txn input per referral
   const [txnInputs, setTxnInputs] = useState<Record<string, string>>({});
   const [dealInputs, setDealInputs] = useState<Record<string, string>>({});
+  const [emailAffiliate, setEmailAffiliate] = useState<Affiliate | null>(null);
 
   const loadAll = async () => {
     setLoading(true);
@@ -108,6 +111,17 @@ export const AffiliatesPage: React.FC = () => {
       loadAll();
     } else {
       toast.error(res.error || 'Failed to update status');
+    }
+  };
+
+  const handleApproveAndEmail = async (affiliate: Affiliate) => {
+    const res = await updateAffiliate(affiliate.id, { status: 'Active' });
+    if (res.success) {
+      toast.success(`${affiliate.fullName} approved! Prepare their Partner Kit email.`);
+      loadAll();
+      setEmailAffiliate({ ...affiliate, status: 'Active' });
+    } else {
+      toast.error(res.error || 'Failed to approve partner');
     }
   };
 
@@ -342,22 +356,32 @@ export const AffiliatesPage: React.FC = () => {
                     {a.status !== 'Active' && (
                       <Button
                         size="sm"
-                        onClick={() => handleStatusChange(a.id, 'Active')}
+                        onClick={() => handleApproveAndEmail(a)}
                         className="h-8 text-xs bg-emerald-600 hover:bg-emerald-700 text-white gap-1"
                       >
-                        <CheckCircle2 className="w-3.5 h-3.5" /> Approve
+                        <CheckCircle2 className="w-3.5 h-3.5" /> Approve &amp; Email
                       </Button>
                     )}
 
                     {a.status === 'Active' && (
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => handleStatusChange(a.id, 'Paused')}
-                        className="h-8 text-xs gap-1"
-                      >
-                        <PauseCircle className="w-3.5 h-3.5" /> Pause
-                      </Button>
+                      <>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => setEmailAffiliate(a)}
+                          className="h-8 text-xs gap-1 border-emerald-500/40 text-emerald-700 hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-950/40"
+                        >
+                          <Mail className="w-3.5 h-3.5" /> Send Kit
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => handleStatusChange(a.id, 'Paused')}
+                          className="h-8 text-xs gap-1"
+                        >
+                          <PauseCircle className="w-3.5 h-3.5" /> Pause
+                        </Button>
+                      </>
                     )}
 
                     {a.status !== 'Rejected' && (
@@ -636,6 +660,14 @@ export const AffiliatesPage: React.FC = () => {
           )}
         </TabsContent>
       </Tabs>
+
+      <PartnerEmailModal
+        open={Boolean(emailAffiliate)}
+        onOpenChange={(open) => {
+          if (!open) setEmailAffiliate(null);
+        }}
+        affiliate={emailAffiliate}
+      />
     </div>
   );
 };

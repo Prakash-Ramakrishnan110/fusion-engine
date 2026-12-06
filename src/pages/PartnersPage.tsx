@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import QRCode from 'qrcode';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
+import { PartnerCard } from '@/components/PartnerCard';
 import usePageMeta from '@/hooks/usePageMeta';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -61,6 +63,7 @@ const PartnersPage: React.FC = () => {
   const [submitting, setSubmitting] = useState(false);
 
   // Partner lookup / self-serve dashboard
+  const [searchParams] = useSearchParams();
   const [lookupQuery, setLookupQuery] = useState('');
   const [partner, setPartner] = useState<Affiliate | null>(null);
   const [partnerReferrals, setPartnerReferrals] = useState<AffiliateReferral[]>([]);
@@ -116,6 +119,14 @@ const PartnersPage: React.FC = () => {
       setLookingUp(false);
     }
   };
+
+  useEffect(() => {
+    const codeParam = searchParams.get('code') || searchParams.get('ref');
+    if (codeParam && codeParam.trim()) {
+      setLookupQuery(codeParam.trim());
+      loadPartnerDashboard(codeParam.trim());
+    }
+  }, [searchParams]);
 
   const handleApply = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -447,50 +458,11 @@ const PartnersPage: React.FC = () => {
 
               {partner ? (
                 <div className="space-y-4 pt-2">
-                  <div className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-lg bg-muted/50 border">
-                    <div>
-                      <div className="text-sm font-bold">{partner.fullName}</div>
-                      <div className="text-xs text-muted-foreground">
-                        {partner.tier} Tier &bull; {partner.commissionRate}% project / {partner.saasCommissionRate}% SaaS
-                      </div>
-                    </div>
-                    <Badge
-                      variant={
-                        partner.status === 'Active'
-                          ? 'default'
-                          : partner.status === 'Rejected'
-                          ? 'destructive'
-                          : 'secondary'
-                      }
-                    >
-                      {partner.status}
-                    </Badge>
-                  </div>
-
-                  {/* Link + QR */}
-                  <div className="flex flex-col sm:flex-row gap-3 items-center p-3 rounded-lg border bg-card">
-                    {qrDataUrl && (
-                      <img
-                        src={qrDataUrl}
-                        alt="Partner QR"
-                        className="w-20 h-20 rounded border p-1 bg-white shrink-0"
-                      />
-                    )}
-                    <div className="flex-1 min-w-0 w-full space-y-2">
-                      <div className="text-[11px] font-semibold text-muted-foreground">
-                        Your Referral Link (Code: <span className="font-mono text-foreground">{partner.referralCode}</span>)
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <code className="flex-1 text-[11px] bg-muted px-2 py-1.5 rounded truncate font-mono">
-                          {partnerLink}
-                        </code>
-                        <Button size="sm" variant="outline" onClick={handleCopy} className="h-8 gap-1 shrink-0">
-                          {copiedLink ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
-                          {copiedLink ? 'Copied' : 'Copy'}
-                        </Button>
-                      </div>
-                    </div>
-                  </div>
+                  <PartnerCard
+                    partner={partner}
+                    partnerLink={partnerLink}
+                    qrDataUrl={qrDataUrl}
+                  />
 
                   {/* Metrics */}
                   <div className="grid grid-cols-3 gap-2 text-center">
