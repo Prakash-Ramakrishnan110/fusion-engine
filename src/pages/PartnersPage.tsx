@@ -186,7 +186,7 @@ const PartnersPage: React.FC = () => {
             <Handshake className="w-3.5 h-3.5" />
             Fusion Engine Affiliate &amp; Partner Program
           </div>
-          <h1 className="text-3xl sm:text-5xl font-bold font-serif tracking-tight mb-4">
+          <h1 className="text-3xl sm:text-5xl font-bold tracking-tight mb-4">
             Refer Clients. Earn <span className="text-blue-600">10%–25%</span> Commission.
           </h1>
           <p className="text-muted-foreground max-w-2xl mx-auto text-sm sm:text-base leading-relaxed">
@@ -213,7 +213,7 @@ const PartnersPage: React.FC = () => {
                     </div>
                   )}
                   <CardHeader>
-                    <CardTitle className="text-lg font-serif">{t.label}</CardTitle>
+                    <CardTitle className="text-lg">{t.label}</CardTitle>
                     <CardDescription className="text-xs">{t.minDeals}</CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-3 text-sm">
@@ -255,12 +255,12 @@ const PartnersPage: React.FC = () => {
                   <TrendingUp className="w-4 h-4" />
                   Commission Calculator
                 </div>
-                <h2 className="text-2xl font-bold font-serif">Estimate Your Partner Income</h2>
+                <h2 className="text-2xl font-bold">Estimate Your Partner Income</h2>
 
                 <div className="space-y-2">
                   <div className="flex justify-between text-xs">
                     <span className="text-slate-300">Average Project Deal Size</span>
-                    <span className="font-mono font-bold text-white">
+                    <span className="font-bold text-white tabular-nums">
                       ₹{calcDealValue.toLocaleString('en-IN')}
                     </span>
                   </div>
@@ -278,7 +278,7 @@ const PartnersPage: React.FC = () => {
                 <div className="space-y-2">
                   <div className="flex justify-between text-xs">
                     <span className="text-slate-300">Closed Clients per Quarter</span>
-                    <span className="font-mono font-bold text-white">{calcDealsCount} clients</span>
+                    <span className="font-bold text-white tabular-nums">{calcDealsCount} clients</span>
                   </div>
                   <input
                     type="range"
@@ -314,13 +314,13 @@ const PartnersPage: React.FC = () => {
               <div className="lg:col-span-5 bg-white/5 border border-white/10 rounded-xl p-6 space-y-4">
                 <div>
                   <div className="text-xs text-slate-400">Quarterly Payout</div>
-                  <div className="text-3xl sm:text-4xl font-bold text-emerald-400 font-mono">
+                  <div className="text-3xl sm:text-4xl font-bold text-emerald-400 tabular-nums">
                     ₹{quarterlyEarnings.toLocaleString('en-IN')}
                   </div>
                 </div>
                 <div className="pt-3 border-t border-white/10">
                   <div className="text-xs text-slate-400">Projected Annual Earnings</div>
-                  <div className="text-xl font-bold text-white font-mono">
+                  <div className="text-xl font-bold text-white tabular-nums">
                     ₹{annualEarnings.toLocaleString('en-IN')} / year
                   </div>
                 </div>
@@ -338,7 +338,7 @@ const PartnersPage: React.FC = () => {
           {/* Left: Apply */}
           <Card className="lg:col-span-6 border border-border/70">
             <CardHeader>
-              <CardTitle className="text-xl font-serif flex items-center gap-2">
+              <CardTitle className="text-xl flex items-center gap-2">
                 <Sparkles className="w-5 h-5 text-blue-600" />
                 Join as a Partner
               </CardTitle>
@@ -428,7 +428,7 @@ const PartnersPage: React.FC = () => {
           {/* Right: Self-Serve Partner Dashboard */}
           <Card className="lg:col-span-6 border border-border/70">
             <CardHeader>
-              <CardTitle className="text-xl font-serif flex items-center gap-2">
+              <CardTitle className="text-xl flex items-center gap-2">
                 <QrCode className="w-5 h-5 text-blue-600" />
                 Partner Dashboard &amp; Tracker
               </CardTitle>
@@ -470,19 +470,19 @@ const PartnersPage: React.FC = () => {
                       <div className="text-[10px] text-muted-foreground flex items-center justify-center gap-1">
                         <MousePointerClick className="w-3 h-3" /> Clicks
                       </div>
-                      <div className="text-lg font-bold font-mono">{partner.totalClicks}</div>
+                      <div className="text-lg font-bold tabular-nums">{partner.totalClicks}</div>
                     </div>
                     <div className="p-2.5 rounded-lg border bg-muted/20">
                       <div className="text-[10px] text-muted-foreground flex items-center justify-center gap-1">
                         <Users className="w-3 h-3" /> Leads
                       </div>
-                      <div className="text-lg font-bold font-mono">{partnerReferrals.length}</div>
+                      <div className="text-lg font-bold tabular-nums">{partnerReferrals.length}</div>
                     </div>
                     <div className="p-2.5 rounded-lg border bg-muted/20">
                       <div className="text-[10px] text-muted-foreground flex items-center justify-center gap-1">
                         <IndianRupee className="w-3 h-3" /> Earned
                       </div>
-                      <div className="text-lg font-bold font-mono text-emerald-600">
+                      <div className="text-lg font-bold tabular-nums text-emerald-600">
                         ₹{(totalPaid + totalApproved).toLocaleString('en-IN')}
                       </div>
                     </div>
@@ -497,7 +497,7 @@ const PartnersPage: React.FC = () => {
                             <div className="text-[11px] text-muted-foreground">{r.projectType}</div>
                           </div>
                           <div className="text-right">
-                            <div className="font-mono font-bold">
+                            <div className="font-bold tabular-nums">
                               ₹{r.commissionAmount.toLocaleString('en-IN')}
                             </div>
                             <Badge variant="outline" className="text-[10px]">
