@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Check, Copy, Download, Share2, ShieldCheck } from 'lucide-react';
+import { Check, Copy, Download, Share2 } from 'lucide-react';
 import { toast } from 'sonner';
 import type { Affiliate } from '@/portal/types/affiliate';
 
@@ -11,18 +11,18 @@ interface PartnerCardProps {
   qrDataUrl: string;
 }
 
-const TIER_STYLES: Record<Affiliate['tier'], { badge: string; accent: string }> = {
+const TIER_STYLES: Record<Affiliate['tier'], { badge: string; stripe: string }> = {
   Starter: {
-    badge: 'bg-blue-500/20 text-blue-200 border-blue-400/40',
-    accent: 'from-slate-900 via-[#0B1930] to-[#0F274A]',
+    badge: 'bg-blue-50 text-blue-700 border-blue-200',
+    stripe: 'from-blue-600 via-sky-500 to-emerald-500',
   },
   Growth: {
-    badge: 'bg-emerald-500/20 text-emerald-200 border-emerald-400/40',
-    accent: 'from-slate-950 via-[#091E2C] to-[#0B2E36]',
+    badge: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+    stripe: 'from-emerald-600 via-teal-500 to-blue-600',
   },
   Elite: {
-    badge: 'bg-amber-500/20 text-amber-200 border-amber-400/40',
-    accent: 'from-slate-950 via-[#1A1628] to-[#2B1F10]',
+    badge: 'bg-amber-50 text-amber-700 border-amber-200',
+    stripe: 'from-amber-500 via-orange-500 to-blue-600',
   },
 };
 
@@ -49,6 +49,15 @@ export const PartnerCard: React.FC<PartnerCardProps> = ({
     setTimeout(() => setCopied(false), 2000);
   };
 
+  const loadImage = (src: string) =>
+    new Promise<HTMLImageElement | null>((resolve) => {
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => resolve(img);
+      img.onerror = () => resolve(null);
+      img.src = src;
+    });
+
   const handleDownloadPng = async () => {
     setDownloading(true);
     try {
@@ -58,84 +67,103 @@ export const PartnerCard: React.FC<PartnerCardProps> = ({
       const ctx = canvas.getContext('2d');
       if (!ctx) return;
 
-      // Background gradient
-      const grad = ctx.createLinearGradient(0, 0, 1200, 680);
-      grad.addColorStop(0, '#070E1C');
-      grad.addColorStop(0.55, '#0D1E38');
-      grad.addColorStop(1, '#0C2D3D');
-      ctx.fillStyle = grad;
+      // Crisp white background
+      ctx.fillStyle = '#FFFFFF';
       ctx.fillRect(0, 0, 1200, 680);
 
-      // Border accent
-      ctx.strokeStyle = 'rgba(56, 189, 248, 0.35)';
+      // Subtle outer border
+      ctx.strokeStyle = '#E2E8F0';
       ctx.lineWidth = 4;
-      ctx.strokeRect(20, 20, 1160, 640);
+      ctx.strokeRect(16, 16, 1168, 648);
 
-      // Header text
-      ctx.fillStyle = '#38BDF8';
-      ctx.font = 'bold 24px sans-serif';
-      ctx.fillText('FUSION ENGINE TECHNOLOGY', 68, 86);
+      // Top brand accent bar
+      const barGrad = ctx.createLinearGradient(16, 16, 1184, 16);
+      barGrad.addColorStop(0, '#2563EB');
+      barGrad.addColorStop(0.55, '#0EA5E9');
+      barGrad.addColorStop(1, '#10B981');
+      ctx.fillStyle = barGrad;
+      ctx.fillRect(16, 16, 1168, 12);
 
-      ctx.fillStyle = '#94A3B8';
+      // Load and draw Fusion Engine logo
+      const logoImg = await loadImage('/header-logo.png');
+      if (logoImg) {
+        const logoH = 54;
+        const logoW = (logoImg.width / logoImg.height) * logoH;
+        ctx.drawImage(logoImg, 68, 56, logoW, logoH);
+      } else {
+        ctx.fillStyle = '#0F172A';
+        ctx.font = 'bold 28px sans-serif';
+        ctx.fillText('FUSION ENGINE TECHNOLOGY', 68, 92);
+      }
+
+      ctx.fillStyle = '#64748B';
       ctx.font = '18px sans-serif';
-      ctx.fillText(`OFFICIAL ${partner.tier.toUpperCase()} PARTNER CARD`, 68, 118);
+      ctx.fillText(`OFFICIAL ${partner.tier.toUpperCase()} PARTNER CREDENTIAL`, 68, 136);
 
       // Status pill
-      ctx.fillStyle = partner.status === 'Active' ? 'rgba(16,185,129,0.2)' : 'rgba(245,158,11,0.2)';
-      ctx.fillRect(930, 56, 200, 44);
-      ctx.fillStyle = partner.status === 'Active' ? '#34D399' : '#FBBF24';
+      const isActive = partner.status === 'Active';
+      ctx.fillStyle = isActive ? '#ECFDF5' : '#FFFBEB';
+      ctx.fillRect(930, 62, 200, 44);
+      ctx.strokeStyle = isActive ? '#A7F3D0' : '#FDE68A';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(930, 62, 200, 44);
+      ctx.fillStyle = isActive ? '#047857' : '#B45309';
       ctx.font = 'bold 20px sans-serif';
-      ctx.fillText(`● ${partner.status.toUpperCase()}`, 965, 85);
+      ctx.fillText(`● ${partner.status.toUpperCase()}`, 965, 91);
 
       // Divider
-      ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+      ctx.strokeStyle = '#E2E8F0';
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.moveTo(68, 152);
-      ctx.lineTo(1132, 152);
+      ctx.moveTo(68, 162);
+      ctx.lineTo(1132, 162);
       ctx.stroke();
 
       // Partner Name & details
-      ctx.fillStyle = '#FFFFFF';
+      ctx.fillStyle = '#0F172A';
       ctx.font = 'bold 46px sans-serif';
-      ctx.fillText(partner.fullName.toUpperCase(), 68, 240);
+      ctx.fillText(partner.fullName, 68, 248);
 
-      ctx.fillStyle = '#34D399';
+      ctx.fillStyle = '#1D4ED8';
       ctx.font = 'bold 26px monospace';
-      ctx.fillText(`Partner ID: ${partner.referralCode}`, 68, 294);
+      ctx.fillText(`Partner ID: ${partner.referralCode}`, 68, 302);
 
-      ctx.fillStyle = '#CBD5E1';
+      ctx.fillStyle = '#334155';
       ctx.font = '24px sans-serif';
       ctx.fillText(
         `Commission: ${partner.commissionRate}% Project  •  ${partner.saasCommissionRate}% Recurring SaaS`,
         68,
-        365
+        372
       );
-      ctx.fillText('Attribution: 90-Day Referral Cookie Window', 68, 412);
-      ctx.fillText(`Member Since: ${memberSince}`, 68, 459);
+      ctx.fillStyle = '#475569';
+      ctx.fillText('Attribution: 90-Day Referral Cookie Window', 68, 418);
+      ctx.fillText(`Member Since: ${memberSince}`, 68, 464);
 
       // QR frame
       if (qrDataUrl) {
-        const img = new Image();
-        img.src = qrDataUrl;
-        await new Promise((resolve) => {
-          img.onload = resolve;
-          img.onerror = resolve;
-        });
-        ctx.fillStyle = '#FFFFFF';
-        ctx.fillRect(885, 205, 240, 240);
-        ctx.drawImage(img, 900, 220, 210, 210);
-        ctx.fillStyle = '#94A3B8';
-        ctx.font = '16px sans-serif';
-        ctx.fillText('Scan to visit via referral', 915, 472);
+        const qrImg = await loadImage(qrDataUrl);
+        if (qrImg) {
+          ctx.fillStyle = '#F8FAFC';
+          ctx.fillRect(885, 205, 240, 240);
+          ctx.strokeStyle = '#CBD5E1';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(885, 205, 240, 240);
+          ctx.drawImage(qrImg, 900, 220, 210, 210);
+          ctx.fillStyle = '#64748B';
+          ctx.font = '16px sans-serif';
+          ctx.fillText('Scan to visit via referral', 915, 472);
+        }
       }
 
-      // Footer bar
-      ctx.fillStyle = 'rgba(255,255,255,0.06)';
-      ctx.fillRect(68, 530, 1064, 80);
-      ctx.fillStyle = '#E2E8F0';
+      // Footer link bar
+      ctx.fillStyle = '#F8FAFC';
+      ctx.fillRect(68, 530, 1064, 78);
+      ctx.strokeStyle = '#E2E8F0';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(68, 530, 1064, 78);
+      ctx.fillStyle = '#0F172A';
       ctx.font = '22px monospace';
-      ctx.fillText(partnerLink, 96, 578);
+      ctx.fillText(partnerLink, 96, 577);
 
       const url = canvas.toDataURL('image/png');
       const a = document.createElement('a');
@@ -154,93 +182,94 @@ export const PartnerCard: React.FC<PartnerCardProps> = ({
 
   return (
     <div className="space-y-3">
-      <div
-        className={`relative overflow-hidden rounded-2xl border border-sky-400/25 bg-gradient-to-br ${style.accent} p-5 text-white shadow-xl`}
-      >
-        <div className="absolute -right-12 -top-12 h-36 w-36 rounded-full bg-sky-400/10 blur-2xl pointer-events-none" />
-        <div className="absolute -left-10 -bottom-10 h-32 w-32 rounded-full bg-emerald-400/10 blur-2xl pointer-events-none" />
+      <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-lg">
+        {/* Top brand accent bar */}
+        <div className={`h-1.5 w-full bg-gradient-to-r ${style.stripe}`} />
 
-        {/* Header */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3.5">
-          <div>
-            <div className="flex items-center gap-1.5 text-xs font-bold tracking-wider text-sky-300 uppercase">
-              <ShieldCheck className="w-4 h-4 text-emerald-400" />
-              Fusion Engine Technology
-            </div>
-            <div className="text-[11px] text-slate-300 mt-0.5">
-              Official Partner Credential
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            <Badge className={`border text-[10px] font-bold uppercase ${style.badge}`}>
-              {partner.tier} Tier
-            </Badge>
-            <Badge
-              variant="outline"
-              className={
-                partner.status === 'Active'
-                  ? 'border-emerald-400/40 bg-emerald-500/15 text-emerald-300 text-[10px]'
-                  : 'border-amber-400/40 bg-amber-500/15 text-amber-200 text-[10px]'
-              }
-            >
-              <span
-                className={`w-1.5 h-1.5 rounded-full mr-1.5 ${
-                  partner.status === 'Active' ? 'bg-emerald-400' : 'bg-amber-400'
-                }`}
-              />
-              {partner.status}
-            </Badge>
-          </div>
-        </div>
-
-        {/* Body */}
-        <div className="mt-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-          <div className="space-y-2 min-w-0">
+        <div className="p-5">
+          {/* Header with official logo */}
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3.5">
             <div>
-              <div className="text-lg font-bold tracking-tight text-white truncate">
-                {partner.fullName}
-              </div>
-              <div className="text-xs font-mono text-emerald-300 mt-0.5">
-                Partner ID: {partner.referralCode}
+              <img
+                src="/header-logo.png"
+                alt="Fusion Engine Technology"
+                className="h-7 w-auto object-contain"
+              />
+              <div className="text-[11px] font-medium text-slate-500 mt-1">
+                Official Partner Credential
               </div>
             </div>
-
-            <div className="space-y-1 text-xs text-slate-300">
-              <div>
-                Commission:{' '}
-                <span className="font-semibold text-white">
-                  {partner.commissionRate}% Project &bull; {partner.saasCommissionRate}% SaaS
-                </span>
-              </div>
-              <div>Attribution: 90-Day Cookie &bull; Since {memberSince}</div>
+            <div className="flex items-center gap-2">
+              <Badge variant="outline" className={`border text-[10px] font-bold uppercase ${style.badge}`}>
+                {partner.tier} Tier
+              </Badge>
+              <Badge
+                variant="outline"
+                className={
+                  partner.status === 'Active'
+                    ? 'border-emerald-200 bg-emerald-50 text-emerald-700 text-[10px]'
+                    : 'border-amber-200 bg-amber-50 text-amber-700 text-[10px]'
+                }
+              >
+                <span
+                  className={`w-1.5 h-1.5 rounded-full mr-1.5 ${
+                    partner.status === 'Active' ? 'bg-emerald-500' : 'bg-amber-500'
+                  }`}
+                />
+                {partner.status}
+              </Badge>
             </div>
           </div>
 
-          {qrDataUrl && (
-            <div className="shrink-0 self-center sm:self-auto text-center">
-              <div className="rounded-xl bg-white p-1.5 shadow-md">
-                <img src={qrDataUrl} alt="Partner QR" className="w-24 h-24 rounded-md" />
+          {/* Body */}
+          <div className="mt-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div className="space-y-2 min-w-0">
+              <div>
+                <div className="text-lg font-bold tracking-tight text-slate-900 truncate">
+                  {partner.fullName}
+                </div>
+                <div className="text-xs font-mono font-semibold text-blue-700 mt-0.5">
+                  Partner ID: {partner.referralCode}
+                </div>
               </div>
-              <div className="text-[10px] text-slate-300 mt-1">Scan to Visit</div>
-            </div>
-          )}
-        </div>
 
-        {/* Link Bar */}
-        <div className="mt-4 flex items-center gap-2 rounded-lg bg-white/10 px-3 py-2 border border-white/10">
-          <code className="flex-1 text-[11px] font-mono text-slate-100 truncate">
-            {partnerLink}
-          </code>
-          <Button
-            type="button"
-            size="sm"
-            variant="secondary"
-            onClick={handleCopy}
-            className="h-7 px-2.5 text-xs gap-1 shrink-0"
-          >
-            {copied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
-            {copied ? 'Copied' : 'Copy'}
-          </Button>
+              <div className="space-y-1 text-xs text-slate-600">
+                <div>
+                  Commission:{' '}
+                  <span className="font-semibold text-slate-900">
+                    {partner.commissionRate}% Project &bull; {partner.saasCommissionRate}% SaaS
+                  </span>
+                </div>
+                <div>Attribution: 90-Day Cookie &bull; Since {memberSince}</div>
+              </div>
+            </div>
+
+            {qrDataUrl && (
+              <div className="shrink-0 self-center sm:self-auto text-center">
+                <div className="rounded-xl border border-slate-200 bg-slate-50 p-1.5 shadow-sm">
+                  <img src={qrDataUrl} alt="Partner QR" className="w-24 h-24 rounded-md bg-white" />
+                </div>
+                <div className="text-[10px] text-slate-500 mt-1">Scan to Visit</div>
+              </div>
+            )}
+          </div>
+
+          {/* Link Bar */}
+          <div className="mt-4 flex items-center gap-2 rounded-lg bg-slate-50 px-3 py-2 border border-slate-200">
+            <code className="flex-1 text-[11px] font-mono text-slate-700 truncate">
+              {partnerLink}
+            </code>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={handleCopy}
+              className="h-7 px-2.5 text-xs gap-1 shrink-0 bg-white"
+            >
+              {copied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+              {copied ? 'Copied' : 'Copy'}
+            </Button>
+          </div>
         </div>
       </div>
 
