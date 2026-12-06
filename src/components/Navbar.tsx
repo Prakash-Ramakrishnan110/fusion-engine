@@ -131,13 +131,6 @@ const Navbar = () => {
         {/* Action Buttons */}
         <div className="hidden xl:flex items-center gap-2.5">
           <Link
-            to="/portal"
-            className="px-4 py-2 text-xs font-semibold rounded-lg border border-primary/20 text-primary bg-primary/5 hover:bg-primary/10 transition-all duration-300 flex items-center gap-1.5"
-          >
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-            Workforce Portal
-          </Link>
-          <Link
             to="/contact"
             className="px-6 py-2.5 bg-primary text-primary-foreground text-sm font-semibold rounded-lg hover:bg-primary/90 transition-all duration-300 shadow-lg hover:shadow-xl hover:-translate-y-0.5"
           >
@@ -195,12 +188,6 @@ const Navbar = () => {
               ))}
 
               <div className="mt-4 pt-4 border-t border-gray-100 space-y-2">
-                <Link
-                  to="/portal"
-                  className="block w-full px-4 py-2.5 rounded-lg border border-primary/20 text-primary bg-primary/5 font-semibold text-center text-sm"
-                >
-                  Workforce Portal (Internal)
-                </Link>
                 <Link
                   to="/contact"
                   className="block w-full px-4 py-3 bg-primary text-primary-foreground font-semibold rounded-lg hover:bg-primary/90 transition-colors text-center"
