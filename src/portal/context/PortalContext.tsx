@@ -1347,30 +1347,24 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     const baseUsername = cleanId.includes('@') ? cleanId.split('@')[0] : cleanId;
     const email = formatPortalEmail(rawInput);
 
-    // 1. Super Admin Authentication (admin / admin.prakash@fusionengine.in / Prakash@2004)
-    const isAdminIdentifier =
-      cleanId === 'admin.prakash' ||
-      cleanId === 'admin' ||
-      cleanId === 'fusion.admin' ||
-      cleanId === 'superadmin' ||
-      baseUsername === 'admin' ||
-      baseUsername === 'admin.prakash' ||
-      baseUsername === 'fusion.admin' ||
-      baseUsername === 'superadmin' ||
-      rawInput.toLowerCase() === 'admin.prakash@fusionengine.in' ||
-      email.toLowerCase() === 'admin.prakash@fusionengine.in' ||
-      rawInput.toLowerCase() === 'fusion.admin@fusionengine.in' ||
-      rawInput.toLowerCase() === 'fusionenginetechnology@gmail.com' ||
-      rawInput.toLowerCase() === 'prakash7418132954@gmail.com' ||
-      rawInput.toLowerCase() === 'prakash.ramakrishnan@fusionengine.in' ||
-      (cleanId === 'prakash' && (cleanPassword === 'Prakash@2004' || cleanPassword === 'admin'));
+    // 1. Super Admin Authentication (SHA-256 salted hash — single credential, zero plaintext in repo)
+    const sha256Hex = async (text: string): Promise<string> => {
+      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+      return Array.from(new Uint8Array(buf))
+        .map((b) => b.toString(16).padStart(2, '0'))
+        .join('');
+    };
 
-    const isAdminPassword =
-      cleanPassword === 'Prakash@2004' ||
-      cleanPassword === 'Fusion@2026' ||
-      ((cleanId === 'admin' || baseUsername === 'admin') && cleanPassword === 'Welcome@2026!');
+    const ADMIN_ID_HASH = '2d8831ce14dd33dc0d538b1393722b94fb7b213c3a9e96893e0c33420e10e6b2';
+    const ADMIN_SALT = 'cde6a881f1f32168cce66a5d2d840632';
+    const ADMIN_PASS_HASH = '143dc1519e7efe27137635221b9893d31c06f494891f7b5c5338bd85d3a4cb00';
 
-    if (isAdminIdentifier && isAdminPassword) {
+    const [enteredIdHash, enteredPassHash] = await Promise.all([
+      sha256Hex(rawInput.toLowerCase()),
+      sha256Hex(`${ADMIN_SALT}:${cleanPassword}`),
+    ]);
+
+    if (enteredIdHash === ADMIN_ID_HASH && enteredPassHash === ADMIN_PASS_HASH) {
       const adminUser: UserPersona = {
         id: '00000000-0000-0000-0000-000000000001',
         userId: 'admin.prakash',
