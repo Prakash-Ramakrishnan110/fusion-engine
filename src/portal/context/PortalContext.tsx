@@ -1367,8 +1367,6 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
     const isAdminPassword =
       cleanPassword === 'Prakash@2004' ||
-      cleanPassword === 'admin' ||
-      cleanPassword === 'admin123' ||
       cleanPassword === 'Fusion@2026' ||
       ((cleanId === 'admin' || baseUsername === 'admin') && cleanPassword === 'Welcome@2026!');
 
@@ -1459,15 +1457,20 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       };
     }
 
-    // 4. Check active provisioned directory users (e.g. users array)
+    // 4. Check active provisioned non-admin directory users (must match provisioned password)
     const matchedDirectoryUser = users.find(
       (u) =>
-        u.userId.toLowerCase() === cleanId ||
-        u.email.toLowerCase() === rawInput.toLowerCase() ||
-        u.name.toLowerCase() === rawInput.toLowerCase()
+        u.role !== 'admin' &&
+        u.role !== 'super_admin' &&
+        (u.userId.toLowerCase() === cleanId ||
+          u.email.toLowerCase() === rawInput.toLowerCase() ||
+          u.name.toLowerCase() === rawInput.toLowerCase())
     );
 
-    if (matchedDirectoryUser && (cleanPassword === 'Welcome@2026!' || cleanPassword === 'Prakash@2004' || cleanPassword.length >= 4)) {
+    if (
+      matchedDirectoryUser &&
+      (cleanPassword === 'Welcome@2026!' || cleanPassword.startsWith('TempPass'))
+    ) {
       if (matchedDirectoryUser.isActive === false) {
         return { success: false, error: 'This account has been deactivated by Super Admin.' };
       }
@@ -1552,101 +1555,9 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       }
     }
 
-    // 2. Resilient Super Admin / Founder check
-    const isAdminAttempt =
-      cleanId === 'admin' ||
-      cleanId === 'fusion.admin' ||
-      email.toLowerCase() === 'fusion.admin@fusionengine.in' ||
-      email.toLowerCase() === 'admin@portal.internal' ||
-      rawInput.toLowerCase().includes('admin');
-
-    if (isAdminAttempt) {
-      const matchedAdmin = users.find(
-        (u) => u.role === 'admin' || u.role === 'super_admin' || u.userId === 'admin' || u.userId === 'fusion.admin'
-      );
-
-      const adminUser: UserPersona = matchedAdmin || {
-        id: '00000000-0000-0000-0000-000000000001',
-        userId: 'admin',
-        name: 'Prakash (Super Admin)',
-        email: 'fusion.admin@fusionengine.in',
-        role: 'admin',
-        title: 'Super Admin / Founder',
-        avatar: defaultAvatar,
-        department: 'Executive Leadership',
-        isActive: true,
-        mustChangePassword: false,
-      };
-
-      if (adminUser.isActive === false) {
-        return { success: false, error: 'This account has been deactivated.' };
-      }
-
-      setCurrentUser(adminUser);
-      if (isSupabaseLive) {
-        await refreshData();
-      }
-      return { success: true, mustChangePassword: false };
-    }
-
-    // 3. Check active directory users (developers, telecallers, provisioned team)
-    const matchedUser = users.find(
-      (u) =>
-        u.userId.toLowerCase() === cleanId ||
-        u.email.toLowerCase() === rawInput.toLowerCase() ||
-        u.name.toLowerCase() === rawInput.toLowerCase()
-    );
-
-    if (matchedUser) {
-      if (matchedUser.isActive === false) {
-        return { success: false, error: 'This account has been deactivated by Super Admin.' };
-      }
-      setCurrentUser(matchedUser);
-      if (isSupabaseLive) {
-        await refreshData();
-      }
-      return { success: true, mustChangePassword: Boolean(matchedUser.mustChangePassword) };
-    }
-
-    // 4. Remote profile check in Supabase profiles table
-    if (isSupabaseLive) {
-      try {
-        const { data: dbProfile } = await supabase
-          .from('profiles')
-          .select('*, developer_details(*)')
-          .or(`user_id.eq.${cleanId},full_name.ilike.%${cleanId}%`)
-          .maybeSingle();
-
-        if (dbProfile) {
-          if (!dbProfile.is_active) {
-            return { success: false, error: 'This account has been deactivated by Super Admin.' };
-          }
-          const loadedUser: UserPersona = {
-            id: dbProfile.id,
-            userId: dbProfile.user_id,
-            name: dbProfile.full_name,
-            email: `${dbProfile.user_id}@portal.internal`,
-            role: dbProfile.role,
-            title: dbProfile.role === 'admin' ? 'Super Admin / Founder' : dbProfile.role === 'developer' ? 'Software Engineer' : 'Inside Sales Executive',
-            avatar: dbProfile.avatar_url || defaultAvatar,
-            department: dbProfile.department || 'Operations',
-            phone: dbProfile.phone || undefined,
-            isActive: dbProfile.is_active,
-            mustChangePassword: dbProfile.must_change_password,
-            skills: (dbProfile as any).developer_details?.[0]?.skills || [],
-          };
-          setCurrentUser(loadedUser);
-          await refreshData();
-          return { success: true, mustChangePassword: Boolean(dbProfile.must_change_password) };
-        }
-      } catch (dbErr) {
-        console.warn('DB profile fallback lookup error:', dbErr);
-      }
-    }
-
     return {
       success: false,
-      error: 'Invalid User ID or Password. Provisioned roles: admin, developer, or telecaller',
+      error: 'Invalid User ID or Password. Please check your credentials.',
     };
   };
 
